@@ -4227,6 +4227,7 @@ def test_dspark_moe_draft_rejects_elastic_ep(
 ):
     monkeypatch.setattr(current_platform, "is_cuda_alike", lambda: True)
     monkeypatch.setattr(current_platform, "is_rocm", lambda: False)
+    monkeypatch.setattr(current_platform, "supports_eplb", lambda: True)
     target_model_config = _write_deepseek_v41_config(tmp_path / "target")
     target_parallel_config = _eplb_parallel_config(4)
     target_parallel_config.enable_elastic_ep = True

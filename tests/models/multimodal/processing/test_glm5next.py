@@ -114,6 +114,7 @@ def test_rust_engine_encoder_profile_builds_dummies(monkeypatch, modality):
     scheduler_config = SchedulerConfig(
         max_model_len=4096,
         max_num_batched_tokens=2048,
+        max_num_seqs=1,
         enable_chunked_prefill=True,
         is_encoder_decoder=False,
     )
