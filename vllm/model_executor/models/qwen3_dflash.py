@@ -50,9 +50,8 @@ from vllm.platforms import current_platform
 from vllm.transformers_utils.config import set_default_rope_theta
 from vllm.transformers_utils.repo_utils import get_hf_file_bytes
 from vllm.utils.torch_utils import (
+    LayerName,
     LayerNameType,
-    _encode_layer_name,
-    _resolve_layer_name,
     direct_register_custom_op,
 )
 from vllm.v1.attention.backend import AttentionType
@@ -258,9 +257,7 @@ def dflash_qknorm_rope_kv_insert(
     A custom op so the slot mapping is read when it runs: read in the compiled
     forward, it is fixed at trace time, when the draft layers have none.
     """
-    _, layer, kv_cache, slot_mapping = get_attention_context(
-        _resolve_layer_name(layer_name)
-    )
+    _, layer, kv_cache, slot_mapping = get_attention_context(layer_name)
     head_dim, cache_dtype = layer.head_size, layer.kv_cache_dtype
     if slot_mapping is None or kv_cache.numel() == 0:  # no cache to write yet
         slot_mapping, cache_dtype = positions[:0], "auto"
@@ -466,7 +463,7 @@ class DFlashQwen3Attention(nn.Module):
                 positions,
                 self.q_size,
                 self.q_norm.variance_epsilon,
-                _encode_layer_name(self.attn.layer_name),
+                LayerName(self.attn.layer_name),
             )
             output, _ = self.o_proj(self.attn(q, None, None))
             return output
