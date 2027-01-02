@@ -11,5 +11,6 @@ steps:
     - tests/byog/
     - docker/Dockerfile.byog
     - .buildkite/test_areas/byog.yaml
+  working_dir: "/vllm-workspace/"
   commands:
-    - PYTHONPATH=/vllm-workspace pytest -v -s --noconftest --ignore=byog/fixtures byog/
+    - PYTHONPATH=/vllm-workspace pytest -v -s --noconftest --ignore=tests/byog/fixtures tests/byog/
