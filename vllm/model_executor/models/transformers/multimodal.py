@@ -1276,6 +1276,11 @@ class MultiModalMixin(SupportsMultiModal, SupportsMRoPE, Base):
         self._init_deepstack(vllm_config)
         self._init_per_layer_inputs(vllm_config)
 
+    def _create_attention_instances(self, prefix: str = ""):
+        # An encoder-only instance has no KV cache to allocate
+        if not self.vllm_config.is_mm_encoder_only:
+            super()._create_attention_instances(prefix)
+
     def _init_deepstack(self, vllm_config: "VllmConfig"):
         """DeepStack models add extra vision features to the image tokens after
         each of the first few decoder layers. Transformers selects those tokens with a
@@ -1302,7 +1307,8 @@ class MultiModalMixin(SupportsMultiModal, SupportsMRoPE, Base):
                 f"The first {self.deepstack_num_levels} decoder layers receive "
                 "DeepStack features and must be on the first pipeline parallel rank."
             )
-        if not self.pp_group.is_first_rank:
+        # Only the instance running the first decoder layers adds the features to them
+        if not self.pp_group.is_first_rank or vllm_config.is_mm_encoder_only:
             return
         if (layers := self._decoder_layers) is None:
             raise ValueError(
