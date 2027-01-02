@@ -10,10 +10,10 @@ from torch import fx, nn
 
 from vllm.logger import init_logger
 from vllm.model_executor.layers.linear import QKVParallelLinear
-from vllm.model_executor.models.transformers.fusers.attention import qkv_parallel_group
 from vllm.model_executor.models.transformers.fusers.base import (
     StackedFuser,
     fused_head_size,
+    qkv_parallel_group,
     shard_merged,
 )
 from vllm.model_executor.models.transformers.fx_utils import (

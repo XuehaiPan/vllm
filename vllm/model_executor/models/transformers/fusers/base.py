@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 from torch import fx, nn
 
+from vllm.config import ParallelGroup
 from vllm.model_executor.models.transformers.fx_utils import (
     aliasing_names,
     bypass_existence_guard,
@@ -18,7 +19,11 @@ from vllm.model_executor.models.transformers.fx_utils import (
     self_call_and_refs,
     written_names,
 )
-from vllm.model_executor.models.transformers.utils import Style, get_tp_style
+from vllm.model_executor.models.transformers.utils import (
+    VLLM_ATTN_IMPL,
+    Style,
+    get_tp_style,
+)
 from vllm.model_executor.models.utils import ShardId, maybe_prefix
 
 if TYPE_CHECKING:
@@ -103,6 +108,13 @@ def fused_head_size(module: nn.Module, vllm_config: "VllmConfig") -> int:
     it is the text head size, so it does not describe a vision tower at all.
     """
     return getattr(module, "head_dim", None) or vllm_config.model_config.get_head_size()
+
+
+def qkv_parallel_group(module: nn.Module) -> ParallelGroup | None:
+    config = getattr(module, "config", None)
+    if getattr(config, "_attn_implementation", None) == VLLM_ATTN_IMPL:
+        return ParallelGroup.Q_PROJ
+    return None
 
 
 def local_output_sizes(merged_name: str) -> str:

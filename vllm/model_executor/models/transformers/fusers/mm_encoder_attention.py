@@ -12,12 +12,14 @@ from vllm.model_executor.layers.attention import MMEncoderAttention
 from vllm.model_executor.layers.linear import QKVParallelLinear
 from vllm.model_executor.models.transformers.fusers.attention import (
     VLLM_ATTN_ATTR,
-    VLLM_MM_ENCODER_ATTN_IMPL,
     InterfaceFuser,
     interface_calls,
     keyword_expr,
 )
-from vllm.model_executor.models.transformers.utils import Style
+from vllm.model_executor.models.transformers.utils import (
+    VLLM_MM_ENCODER_ATTN_IMPL,
+    Style,
+)
 
 if TYPE_CHECKING:
     from vllm.config import VllmConfig

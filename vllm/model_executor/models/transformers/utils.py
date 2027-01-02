@@ -59,6 +59,12 @@ if TYPE_CHECKING:
 
 logger = init_logger(__name__)
 
+VLLM_ATTN_IMPL = "vllm"
+VLLM_MLA_ATTN_IMPL = "vllm_mla"
+# Must contain "flash": Transformers picks the `cu_seqlens` branch by that substring
+# TODO: rename once https://github.com/huggingface/transformers/pull/51224 is released
+VLLM_MM_ENCODER_ATTN_IMPL = "vllm_flash_mm_encoder"
+
 
 # Copied from `accelerate`
 @contextmanager
@@ -134,6 +140,7 @@ def replace_linear_class(
     quant_config: "QuantizationConfig | None" = None,
     *,
     prefix: str = "",
+    **kwargs,
 ) -> ColumnParallelLinear | RowParallelLinear | ReplicatedLinear:
     """Replace nn.Linear with one of vLLM's tensor parallel linear classes.
 
@@ -142,6 +149,7 @@ def replace_linear_class(
         style: Tensor parallel style of the new linear, e.g. "colwise".
         quant_config: Quantization config for the new linear.
         prefix: Module prefix of the new linear, used for quantization lookup.
+        kwargs: Extra arguments for the new linear's class.
 
     Returns:
         The new linear.
@@ -166,6 +174,7 @@ def replace_linear_class(
         prefix=prefix,
         return_bias=False,
         **vllm_linear_kwargs,
+        **kwargs,
     )
 
 

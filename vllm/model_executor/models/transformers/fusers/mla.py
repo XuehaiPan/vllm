@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING, ClassVar
 
 from torch import fx, nn
 
+from vllm.config import ParallelGroup
+from vllm.distributed import get_tp_group
 from vllm.logger import init_logger
 from vllm.model_executor.layers.linear import MergedColumnParallelLinear
 from vllm.model_executor.models.transformers.fusers.base import StackedFuser
@@ -262,14 +264,20 @@ class MLAFuser(StackedFuser):
     ):
         quant_config = vllm_config.quant_config
 
-        def replace_linear_by_name(name: str, style: Style):
+        def replace_linear_by_name(name: str, style: Style, **kwargs):
             linear = module.get_submodule(name)
             replacement = replace_linear_class(
-                linear, style, quant_config, prefix=maybe_prefix(prefix, name)
+                linear,
+                style,
+                quant_config,
+                prefix=maybe_prefix(prefix, name),
+                **kwargs,
             )
             setattr(module, name, replacement)
             log_replacement(maybe_prefix(prefix, name), linear, replacement)
 
+        q_group = get_tp_group(ParallelGroup.Q_PROJ)
+        q_tp = dict(tp_rank=q_group.rank_in_group, tp_size=q_group.world_size)
         if (q_a_proj_name := self.q_a_proj_name) is not None:
             # `match` sets the q-LoRA names together, or none of them
             assert self.q_b_proj_name is not None
@@ -297,11 +305,11 @@ class MLAFuser(StackedFuser):
             # The rewritten forward calls the merged projection instead.
             delattr(module, q_a_proj_name)
             delattr(module, self.kv_a_proj_name)
-            replace_linear_by_name(self.q_b_proj_name, "colwise")
+            replace_linear_by_name(self.q_b_proj_name, "colwise", **q_tp)
         else:
             assert self.q_proj_name is not None
             replace_linear_by_name(self.kv_a_proj_name, "replicate")
-            replace_linear_by_name(self.q_proj_name, "colwise")
+            replace_linear_by_name(self.q_proj_name, "colwise", **q_tp)
 
         replace_linear_by_name(self.kv_b_proj_name, "colwise")
         # MLAAttention calls kv_b_proj and expects vLLM's default return_bias=True

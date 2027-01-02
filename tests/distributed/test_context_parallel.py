@@ -1202,6 +1202,67 @@ def test_flash_attention_dcp_matches_tp(vllm_runner, tmp_path, case):
         assert dcp_logprobs[0][tokens[0]].logprob == pytest.approx(expected, abs=0.02)
 
 
+@multi_gpu_test(num_gpus=2)
+def test_transformers_backend_mla_replicated_queries(vllm_runner, tmp_path):
+    """Replicating MLA queries across DCP ranks doesn't change the output."""
+    from transformers import AutoModelForCausalLM, DeepseekV2Config
+
+    config = DeepseekV2Config(
+        vocab_size=256,
+        hidden_size=256,
+        intermediate_size=512,
+        num_hidden_layers=1,
+        first_k_dense_replace=1,
+        n_routed_experts=8,
+        num_experts_per_tok=2,
+        num_attention_heads=4,
+        num_key_value_heads=4,
+        q_lora_rank=64,
+        kv_lora_rank=512,
+        qk_nope_head_dim=128,
+        qk_rope_head_dim=64,
+        v_head_dim=128,
+        max_position_embeddings=128,
+    )
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(0)
+        AutoModelForCausalLM.from_config(config).save_pretrained(tmp_path)
+
+    # The short prompts start while another request is decoding.
+    prompts = [list(range(3, 3 + length)) for length in (8, 80, *[4] * 8)]
+    results = []
+    for tp_groups in ({}, {"q_proj": 1}):
+        with vllm_runner(
+            str(tmp_path),
+            model_impl="transformers",
+            skip_tokenizer_init=True,
+            dtype="bfloat16",
+            tensor_parallel_size=2,
+            tensor_parallel_group_sizes=tp_groups,
+            decode_context_parallel_size=2,
+            distributed_executor_backend="mp",
+            max_model_len=128,
+            max_num_seqs=2,
+            max_num_batched_tokens=32,
+            enable_chunked_prefill=True,
+            enable_prefix_caching=False,
+            enforce_eager=True,
+            gpu_memory_utilization=0.1,
+            kv_cache_memory_bytes=64 * 1024 * 1024,
+        ) as runner:
+            results.append(runner.generate_greedy_logprobs(prompts, 4, 5))
+
+    check_logprobs_close(
+        outputs_0_lst=results[0],
+        outputs_1_lst=results[1],
+        name_0="sharded queries",
+        name_1="replicated queries",
+    )
+    for (tokens, _, sharded), (_, _, replicated) in zip(*results):
+        expected = sharded[0][tokens[0]].logprob
+        assert replicated[0][tokens[0]].logprob == pytest.approx(expected, abs=0.02)
+
+
 @pytest.mark.skipif(
     current_platform.is_rocm(),
     reason="No ROCm attention backend supports DCP for non-MLA models",

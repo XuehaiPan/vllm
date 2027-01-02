@@ -77,12 +77,10 @@ from vllm.model_executor.models.interfaces import (
 from vllm.model_executor.models.interfaces_base import VllmModel
 from vllm.model_executor.models.transformers.fuser import BaseFuser, Fusers
 from vllm.model_executor.models.transformers.fusers import AttentionFuser, MLAFuser
-from vllm.model_executor.models.transformers.fusers.attention import (
-    VLLM_ATTN_ATTR,
+from vllm.model_executor.models.transformers.fusers.attention import VLLM_ATTN_ATTR
+from vllm.model_executor.models.transformers.utils import (
     VLLM_ATTN_IMPL,
     VLLM_MLA_ATTN_IMPL,
-)
-from vllm.model_executor.models.transformers.utils import (
     attrsetter,
     can_enable_torch_compile,
     decoder_mutates_inputs_embeds,
@@ -914,6 +912,8 @@ class Base(
                         f"Layer {i} ({attn_prefix}) did not fuse as MLA, but the rest "
                         "of the model did, so its latent KV cache cannot be allocated."
                     )
+                q_name = mla_fuser.q_b_proj_name or mla_fuser.q_proj_name
+                q_proj = attn_module.get_submodule(q_name)
                 dims = get_mla_dims(self.model_config)
                 kwargs.update(
                     qk_nope_head_dim=dims.qk_nope_head_dim,
@@ -922,6 +922,7 @@ class Base(
                     q_lora_rank=dims.q_lora_rank,
                     kv_lora_rank=dims.kv_lora_rank,
                     kv_b_proj=attn_module.get_submodule(mla_fuser.kv_b_proj_name),
+                    dcp_q_replicate=q_proj.tp_size < self.tp_group.world_size,
                 )
             else:
                 kwargs.update(

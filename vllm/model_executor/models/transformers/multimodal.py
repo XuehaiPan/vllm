@@ -69,7 +69,7 @@ from vllm.v1.attention.backends.registry import AttentionBackendEnum
 
 from .base import Base
 from .fusers import MMEncoderAttentionFuser
-from .fusers.attention import VLLM_MM_ENCODER_ATTN_IMPL
+from .utils import VLLM_MM_ENCODER_ATTN_IMPL
 
 if TYPE_CHECKING:
     from transformers import BatchFeature, PreTrainedModel

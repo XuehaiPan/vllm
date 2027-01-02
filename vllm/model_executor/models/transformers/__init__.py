@@ -23,12 +23,7 @@ import torch.nn.functional as F
 from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
 
 from vllm.model_executor.models.transformers.causal import CausalMixin
-from vllm.model_executor.models.transformers.fusers.attention import (
-    VLLM_ATTN_ATTR,
-    VLLM_ATTN_IMPL,
-    VLLM_MLA_ATTN_IMPL,
-    VLLM_MM_ENCODER_ATTN_IMPL,
-)
+from vllm.model_executor.models.transformers.fusers.attention import VLLM_ATTN_ATTR
 from vllm.model_executor.models.transformers.legacy import LegacyMixin
 from vllm.model_executor.models.transformers.moe import MoEMixin
 from vllm.model_executor.models.transformers.mtp import MTPMixin
@@ -44,6 +39,11 @@ from vllm.model_executor.models.transformers.pooling import (
 )
 from vllm.model_executor.models.transformers.transcription import (
     TranscriptionMixin,
+)
+from vllm.model_executor.models.transformers.utils import (
+    VLLM_ATTN_IMPL,
+    VLLM_MLA_ATTN_IMPL,
+    VLLM_MM_ENCODER_ATTN_IMPL,
 )
 from vllm.multimodal import MULTIMODAL_REGISTRY
 
@@ -115,7 +115,6 @@ def vllm_mla_attention_forward(
     check_sinks(module, self_attn, kwargs.get("s_aux"))
     # [batch=1, heads, num_tokens, qk_head_dim] -> [num_tokens, heads, qk_head_dim]
     query = query.transpose(1, 2).flatten(0, 1)
-    num_tokens, num_heads = query.shape[:2]
     # [batch=1, num_tokens, kv_lora_rank] -> [num_tokens, kv_lora_rank]
     kv_c_normed = kv_c_normed.reshape(-1, kv_c_normed.shape[-1])
     # [batch=1, heads=1, num_tokens, qk_rope] -> [num_tokens, 1, qk_rope]
@@ -124,7 +123,7 @@ def vllm_mla_attention_forward(
         query,
         kv_c_normed,
         k_pe,
-        output_shape=(num_tokens, num_heads * self_attn.v_head_dim),
+        output_shape=(query.shape[0], self_attn.num_heads * self_attn.v_head_dim),
     )
     return attn_output, None
 

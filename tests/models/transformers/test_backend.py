@@ -64,12 +64,12 @@ from vllm.model_executor.models.transformers.fusers import (
     AttentionFuser,
     MMEncoderAttentionFuser,
 )
-from vllm.model_executor.models.transformers.fusers.attention import (
+from vllm.model_executor.models.transformers.multimodal import MultiModalMixin
+from vllm.model_executor.models.transformers.utils import (
     VLLM_ATTN_IMPL,
     VLLM_MM_ENCODER_ATTN_IMPL,
+    infer_dynamic_arg_dims,
 )
-from vllm.model_executor.models.transformers.multimodal import MultiModalMixin
-from vllm.model_executor.models.transformers.utils import infer_dynamic_arg_dims
 from vllm.model_executor.models.utils import (
     ShardId,
     StageMissingLayer,
