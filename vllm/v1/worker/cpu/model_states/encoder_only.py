@@ -7,6 +7,7 @@ import torch.nn as nn
 
 from vllm.config import VllmConfig, get_layers_from_vllm_config
 from vllm.model_executor.layers.attention import Attention
+from vllm.utils.func_utils import supports_kw
 from vllm.utils.torch_utils import STR_DTYPE_TO_TORCH_DTYPE
 from vllm.v1.attention.backend import AttentionType, CommonAttentionMetadata
 from vllm.v1.core.sched.output import NewRequestData
@@ -90,6 +91,9 @@ class EncoderOnlyModelState(DefaultModelState):
             self.max_num_tokens, dtype=torch.int64, device=device
         )
         self.token_type_ids: dict[str, torch.Tensor] = {}
+        self.supports_token_type_ids = getattr(
+            model, "supports_token_type_ids", False
+        ) or supports_kw(model.forward, "token_type_ids", allow_var_kwargs=False)
 
     def add_request(self, req_index: int, new_req_data: NewRequestData) -> None:
         super().add_request(req_index, new_req_data)
@@ -116,9 +120,10 @@ class EncoderOnlyModelState(DefaultModelState):
         self, input_batch: InputBatch, req_states: CPURequestState
     ) -> dict[str, torch.Tensor | None]:
         model_inputs = super().prepare_inputs(input_batch, req_states)
-        if not self.token_type_ids:
+        if not self.supports_token_type_ids:
             return model_inputs
 
+        # Always passed, as the compiled graph is never retraced
         token_type_ids = torch.zeros(
             input_batch.num_tokens_after_padding,
             dtype=torch.int32,

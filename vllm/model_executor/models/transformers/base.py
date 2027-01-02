@@ -427,8 +427,6 @@ class Base(
         self.supports_token_type_ids = supports_kw(
             decoder_cls.forward, "token_type_ids", allow_var_kwargs=False
         )
-        if self.supports_token_type_ids:
-            dynamic_arg_dims["token_type_ids"] = 1  # shape: [1, seq_len]
         self._decorate_cls_for_torch_compile(
             cls=decoder_cls,
             dynamic_arg_dims=dynamic_arg_dims,

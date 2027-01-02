@@ -147,11 +147,13 @@ def _save_tiny_cross_encoder(arch: str, path) -> None:
 
 
 @pytest.mark.core_model
+@pytest.mark.cpu_model
 @pytest.mark.skipif(
-    not current_platform.is_cuda_alike(), reason="requires CUDA graph replay"
+    not (current_platform.is_cuda_alike() or current_platform.is_cpu()),
+    reason="requires CUDA graph replay or CPU compilation",
 )
 @pytest.mark.parametrize("arch", ["electra", "gte"])
-def test_cross_encoder_token_type_ids_cudagraph(
+def test_cross_encoder_token_type_ids_compiled(
     vllm_runner, tmp_path, arch: str
 ) -> None:
     _save_tiny_cross_encoder(arch, tmp_path)

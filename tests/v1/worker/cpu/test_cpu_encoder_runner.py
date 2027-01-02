@@ -298,9 +298,9 @@ def test_encoder_only_state_slices_compressed_token_types_for_chunk(
         max_tokens=1,
     )
     req_index = req_states.req_id_to_index[request.req_id]
-    state = EncoderOnlyModelState(
-        vllm_config, torch.nn.Module(), None, torch.device("cpu")
-    )
+    model = torch.nn.Module()
+    model.supports_token_type_ids = True
+    state = EncoderOnlyModelState(vllm_config, model, None, torch.device("cpu"))
     state.add_request(req_index, request)
 
     input_batch = InputBatch.make_dummy(

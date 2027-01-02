@@ -127,6 +127,19 @@ RERANK_MODELS = [
         is_chunked_prefill_supported=False,
         enable_test=True,
     ),
+    RerankModelInfo(
+        # The same weights in the native Transformers format
+        "alibaba-nlp-community/gte-multilingual-reranker-base",
+        mteb_score=0.33062,
+        mteb_tol=1e-2,
+        architecture="GteForSequenceClassification",
+        hf_overrides={"architectures": ["GteForSequenceClassification"]},
+        seq_pooling_type="CLS",
+        attn_type="encoder_only",
+        is_prefix_caching_supported=False,
+        is_chunked_prefill_supported=False,
+        enable_test=True,
+    ),
 ]
 
 
